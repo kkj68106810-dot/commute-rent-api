@@ -8,6 +8,7 @@
 -- v1.3 (2026-10-18): stations.station_name を VARCHAR(20) → VARCHAR(50) に拡張（ISS-12 駅名の長さ決定、エンティティ Station length = 50 と一致）
 -- v1.4 (2026-10-22): users に provider / provider_id / last_login_at と UNIQUE(provider, provider_id) を追加、email を VARCHAR(255) に拡張、password_hash を NULL 許可に変更（ISS-13 Google ログイン）
 -- v1.5 (2026-11-15): email を user_email に改名（通常ログインのログインID、NOT NULL + UNIQUE、制約名 uq_users_email 維持）。user_id は内部PK、JWT subject は user_id。password_hash は NULL 許可を維持。provider は NOT NULL DEFAULT 'local'（通常アカウントの確定値）。provider_id は NULL 許可（通常アカウントは NULL、Google は OIDC sub）。UNIQUE(provider, provider_id) 維持。メール重複時は「すでに登録されているメールです」で拒否する方針を推奨（未確定）
+-- v1.8 (2026-12-10): stations に UNIQUE (prefecture_id, station_name) uk_stations_prefecture_name を追加し、idx_stations_prefecture は先頭カラムが同じ UNIQUE で代替できるため削除。station_name に COLLATE utf8mb4_bin を指定。line_stations の idx_ls_line_station (line_id, station_id) を UNIQUE uk_ls_line_station に変更し、UNIQUE (line_id, sequence) uk_ls_line_sequence を追加（sequence = 路線内での駅の並び順）
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS commute_rent
@@ -28,18 +29,20 @@ CREATE TABLE prefectures (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='都道府県';
 
 -- stations : 駅
+-- v1.8: station_name に COLLATE utf8mb4_bin を指定（utf8mb4_uca1400_ai_ci は濁点・半濁点やひらがな/カタカナを区別しないため、
+--       UNIQUE (prefecture_id, station_name) が別の駅名を重複と判定しないように文字どおり比較する）
 CREATE TABLE stations (
                           station_id         BIGINT         NOT NULL AUTO_INCREMENT COMMENT '駅ID',
                           prefecture_id      BIGINT         NOT NULL COMMENT '都道府県ID',
-                          station_name       VARCHAR(50)    NOT NULL COMMENT '駅名',
-                          name_kana          VARCHAR(100)    NULL COMMENT '駅名（カタカナ）',
-                          name_en            VARCHAR(100)    NULL COMMENT '駅名（ローマ字）',
+                          station_name       VARCHAR(50)    NOT NULL COLLATE utf8mb4_bin COMMENT '駅名',
+                          name_kana          VARCHAR(100)   NULL COMMENT '駅名（カタカナ）',
+                          name_en            VARCHAR(100)   NULL COMMENT '駅名（ローマ字）',
                           latitude           DECIMAL(10,8)  NOT NULL COMMENT '緯度（y）',
                           longitude          DECIMAL(11,8)  NOT NULL COMMENT '経度（x）',
-                          is_major_workplace BOOLEAN NOT NULL DEFAULT FALSE,
+                          is_major_workplace BOOLEAN        NOT NULL DEFAULT FALSE,
                           CONSTRAINT pk_stations PRIMARY KEY (station_id),
+                          CONSTRAINT uk_stations_prefecture_name UNIQUE KEY (prefecture_id, station_name),
                           KEY idx_stations_lat_lng (latitude, longitude),
-                          KEY idx_stations_prefecture (prefecture_id),
                           CONSTRAINT fk_stations_prefecture FOREIGN KEY (prefecture_id) REFERENCES prefectures(prefecture_id) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='駅';
 
@@ -53,13 +56,15 @@ CREATE TABLE rail_lines (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci COMMENT='路線';
 
 -- line_stations : 路線_駅マッピング
+-- v1.8: sequence = 路線内での駅の並び順。(line_id, station_id) と (line_id, sequence) を UNIQUE にして、再実行時の重複と同一路線内の順序重複を防ぐ
 CREATE TABLE line_stations (
                                line_station_id    BIGINT         NOT NULL AUTO_INCREMENT COMMENT '路線_駅ID',
                                line_id            BIGINT         NOT NULL COMMENT '路線ID',
                                station_id         BIGINT         NOT NULL COMMENT '駅ID',
                                `sequence`         INT            NOT NULL COMMENT '並び順',
                                CONSTRAINT pk_line_stations PRIMARY KEY (line_station_id),
-                               KEY idx_ls_line_station (line_id, station_id),
+                               CONSTRAINT uk_ls_line_station UNIQUE KEY (line_id, station_id),
+                               CONSTRAINT uk_ls_line_sequence UNIQUE KEY (line_id, `sequence`),
                                KEY idx_ls_station (station_id),
                                CONSTRAINT fk_ls_line FOREIGN KEY (line_id) REFERENCES rail_lines(line_id) ON DELETE CASCADE ON UPDATE CASCADE,
                                CONSTRAINT fk_ls_station FOREIGN KEY (station_id) REFERENCES stations(station_id) ON DELETE CASCADE ON UPDATE CASCADE

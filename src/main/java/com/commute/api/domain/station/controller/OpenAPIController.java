@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -48,9 +49,8 @@ public class OpenAPIController {
     private final RailLineRepository railLineRepository;
 
     /**
-     * 駅リポジトリ / Station repository
+     * 駅リポジトリ /
      */
-    private final StationRepository stationRepository;
     private final StationMigrationService stationMigrationService;
     private final JapaneseConverter japaneseConverter;
 
@@ -58,7 +58,7 @@ public class OpenAPIController {
      * 全国の都道府県一覧をHeartRailsから取得し、DBへ一括登録する。
      * Fetches the nationwide prefecture list from HeartRails and bulk-saves it to the DB.
      */
-    @GetMapping("/prefecture/all")
+    @PostMapping("/prefecture/all")
     public void getPrefectures() {
         long startTime = System.currentTimeMillis();
 
@@ -92,7 +92,7 @@ public class OpenAPIController {
      * DB上の全都道府県について路線一覧を取得し、DBへ一括登録する。
      * For every prefecture in the DB, fetches the line list and bulk-saves it to the DB.
      */
-    @GetMapping("/line/all")
+    @PostMapping("/line/all")
     public void getLines() {
         long startTime = System.currentTimeMillis();
         log.info("[API_REQ] Starting line migration process from DB prefectures.");
@@ -132,7 +132,7 @@ public class OpenAPIController {
      *
      * <p>現在はコメントアウト中。 / Currently commented out.</p>
      */
-    @GetMapping("/line/station/all")
+    @PostMapping("/line/station/all")
     public void getLineToStations() throws ParseException {
         long startTime = System.currentTimeMillis();
         log.info("[API_REQ] Starting line-to-station migration service.");
