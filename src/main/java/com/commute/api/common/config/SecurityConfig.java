@@ -1,5 +1,9 @@
 package com.commute.api.common.config;
 
+import com.commute.api.common.security.OAuth2LoginSuccessHandler;
+import com.commute.api.common.security.PrincipalOauth2UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -28,12 +32,17 @@ import java.util.List;
  */
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
+    private final PrincipalOauth2UserService principalOauth2UserService;
+
+    private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
     /**
      * セキュリティフィルタチェーンを構築する。
@@ -52,8 +61,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/**").permitAll()
                         .anyRequest().authenticated()
                 ).oauth2Login(oauth2 -> oauth2
-                        .defaultSuccessUrl("/", true))
-        ;
+                        .userInfoEndpoint(userInfoEndpoint -> userInfoEndpoint
+                                .userService(principalOauth2UserService))
+                        .successHandler(oAuth2LoginSuccessHandler)
+                );
 
         return http.build();
     }

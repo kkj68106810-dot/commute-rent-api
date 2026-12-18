@@ -29,7 +29,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/station")
+@RequestMapping("/api/admin/station")
 @CrossOrigin(origins = "http://localhost:3000")
 public class OpenAPIController {
 

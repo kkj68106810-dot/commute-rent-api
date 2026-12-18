@@ -59,7 +59,7 @@ public class AuthService {
      */
     public AuthDto.AuthResult login(AuthDto.AuthRequest request, boolean requireAdmin) {
         User user = userRepository.findByUserEmail(request.userEmail())
-                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "이메일 또는 비밀번호 불일치요"));
+                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED,  "이메일 또는 비밀번호가 올바르지 않습니다. / 認証に失敗しました。"));
 
         // todo 예외처리 점검요망
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
@@ -70,5 +70,8 @@ public class AuthService {
         String token = jwtTokenProvider.createToken(user.getId(), user.getUserEmail(), user.getRole());
         return new AuthDto.AuthResult(token, user.getUserEmail(), user.getRole());
     }
+
+
+
 
 }
