@@ -19,14 +19,14 @@ import java.util.List;
 public class JwtTokenProvider {
 
     private final SecretKey secretKey;
-    private final long validityInMilliseconds;
+    private final long validityInSeconds;
 
 
     public JwtTokenProvider(
             @Value("${jwt.secret}") String secret
-            , @Value("${jwt.expiration}") long validityInMilliseconds) {
+            , @Value("${jwt.expiration}") long validityInSeconds) {
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        this.validityInMilliseconds = validityInMilliseconds;
+        this.validityInSeconds = validityInSeconds*1000L;
     }
 
     /**
@@ -38,7 +38,7 @@ public class JwtTokenProvider {
      */
     public String createToken(long userId, String userEmail, String role) {
         Date now = new Date();
-        Date validity = new Date(now.getTime() + validityInMilliseconds);
+        Date validity = new Date(now.getTime() + validityInSeconds);
 
         return Jwts.builder()
                 .subject(String.valueOf(userId)) // PK(user_id)를 subject에 저장

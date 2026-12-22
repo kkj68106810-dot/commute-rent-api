@@ -25,10 +25,6 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         PrincipalDetails principalDetails = (PrincipalDetails) authentication.getPrincipal();
 
         if (principalDetails.isLinkRequired()) {
-            authTokenService.issueTokenAndSetCookie(
-                    principalDetails.getUser(),
-                    response
-            );
             response.sendRedirect("http://localhost:3000/login?error=email_exists");
             return;
         }

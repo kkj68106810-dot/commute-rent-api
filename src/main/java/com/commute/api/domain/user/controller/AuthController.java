@@ -31,7 +31,7 @@ public class AuthController {
     private final AuthService authService;
 
     @Value("${jwt.expiration}")
-    private long expiration;
+    private long validityInSeconds;
 
     @PostMapping("/signup")
     public ResponseEntity<AuthDto.AuthResponse> signup(@Valid @RequestBody AuthDto.AuthRequest request) {
@@ -59,7 +59,7 @@ public class AuthController {
         return ResponseCookie.from("access_token", token)
                 .httpOnly(true)
                 .secure(false)          // todo 프로퍼티로 관리
-                .maxAge(expiration)
+                .maxAge(validityInSeconds*1000L)
                 .path("/")
                 .sameSite("Lax")
                 .build();

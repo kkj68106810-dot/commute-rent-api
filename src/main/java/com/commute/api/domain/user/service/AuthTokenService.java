@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 public class AuthTokenService {
 
     @Value("${jwt.expiration}")
-    private long expiration;
+    private long validityInSeconds;
 
     private final JwtTokenProvider jwtTokenProvider;
 
@@ -26,7 +26,7 @@ public class AuthTokenService {
                 .httpOnly(true)
                 .secure(false) // 배포 시 true
                 .path("/")
-                .maxAge(expiration)
+                .maxAge(validityInSeconds*1000L)
                 .sameSite("Lax")
                 .build();
 
