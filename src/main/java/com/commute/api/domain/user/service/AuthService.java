@@ -71,7 +71,14 @@ public class AuthService {
         return new AuthDto.AuthResult(token, user.getUserEmail(), user.getRole());
     }
 
+    public AuthDto.AuthResult getCurrentUser(long userId) {
+        User user = userRepository.findById(userId).orElse(null);
 
+        String token = jwtTokenProvider.createToken(user.getId(), user.getUserEmail(), user.getRole());
+        return new AuthDto.AuthResult(token, user.getUserEmail(), user.getRole());
+
+
+    }
 
 
 }

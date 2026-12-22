@@ -1,17 +1,22 @@
 package com.commute.api.common.config;
 
+import com.commute.api.common.security.HttpCookieOAuth2AuthorizationRequestRepository;
+import com.commute.api.common.security.JwtAccessDeniedHandler;
+import com.commute.api.common.security.JwtAuthenticationEntryPoint;
 import com.commute.api.common.security.JwtAuthenticationFilter;
+import com.commute.api.common.security.OAuth2LoginFailHandler;
 import com.commute.api.common.security.OAuth2LoginSuccessHandler;
 import com.commute.api.common.security.PrincipalOauth2UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -43,10 +48,13 @@ public class SecurityConfig {
     }
 
     private final PrincipalOauth2UserService principalOauth2UserService;
-
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
-
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
+    private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final OAuth2LoginFailHandler  oAuth2LoginFailHandler;
+    private final HttpCookieOAuth2AuthorizationRequestRepository cookieOAuth2AuthorizationRequestRepository;
+
 
     /**
      * セキュリティフィルタチェーンを構築する。
@@ -61,14 +69,24 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable) // REST APIでは通常無効化 / Usually disabled for REST APIs
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/**").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/oauth2/**", "/login/oauth2/**", "/error").permitAll()
                         .anyRequest().authenticated()
-                ).oauth2Login(oauth2 -> oauth2
+                ).
+                oauth2Login(oauth2 -> oauth2
                         .userInfoEndpoint(userInfoEndpoint -> userInfoEndpoint
                                 .userService(principalOauth2UserService))
                         .successHandler(oAuth2LoginSuccessHandler)
-                ).addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                        .failureHandler(oAuth2LoginFailHandler)
+                        .authorizationEndpoint(auth -> auth.authorizationRequestRepository(cookieOAuth2AuthorizationRequestRepository))
+                ).addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class
+                ).exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                        .accessDeniedHandler(jwtAccessDeniedHandler)
+                )
+            ;
 
         return http.build();
     }

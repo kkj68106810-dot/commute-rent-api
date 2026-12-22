@@ -26,7 +26,7 @@ public class AuthTokenService {
                 .httpOnly(true)
                 .secure(false) // 배포 시 true
                 .path("/")
-                .maxAge(validityInSeconds*1000L)
+                .maxAge(validityInSeconds)
                 .sameSite("Lax")
                 .build();
 

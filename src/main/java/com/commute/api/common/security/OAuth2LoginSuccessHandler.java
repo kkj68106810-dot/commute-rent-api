@@ -1,7 +1,5 @@
 package com.commute.api.common.security;
 
-import com.commute.api.domain.user.dto.AuthDto;
-import com.commute.api.domain.user.entity.User;
 import com.commute.api.domain.user.service.AuthTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,8 +9,6 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationSu
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.net.http.HttpHeaders;
-import java.security.Principal;
 
 @Component
 @RequiredArgsConstructor
