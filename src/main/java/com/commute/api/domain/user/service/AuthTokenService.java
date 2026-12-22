@@ -5,6 +5,7 @@ import com.commute.api.domain.user.entity.User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,9 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AuthTokenService {
+
+    @Value("${jwt.expiration}")
+    private long expiration;
 
     private final JwtTokenProvider jwtTokenProvider;
 
@@ -22,7 +26,7 @@ public class AuthTokenService {
                 .httpOnly(true)
                 .secure(false) // 배포 시 true
                 .path("/")
-                .maxAge(60 * 60 * 24 * 14)
+                .maxAge(expiration)
                 .sameSite("Lax")
                 .build();
 

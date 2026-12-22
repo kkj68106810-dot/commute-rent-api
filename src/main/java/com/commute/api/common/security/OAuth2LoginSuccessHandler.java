@@ -24,13 +24,12 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException {
         PrincipalDetails principalDetails = (PrincipalDetails) authentication.getPrincipal();
 
-        // 1. 기존 로컬 계정 연동 확인이 필요한 경우 -> 정식 토큰 발급 금지! 임시 쿠키만 발급
         if (principalDetails.isLinkRequired()) {
             authTokenService.issueTokenAndSetCookie(
                     principalDetails.getUser(),
                     response
             );
-            response.sendRedirect("http://localhost:3000/auth/link-confirm");
+            response.sendRedirect("http://localhost:3000/login?error=email_exists");
             return;
         }
 

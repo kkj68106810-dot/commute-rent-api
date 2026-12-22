@@ -1,5 +1,6 @@
 package com.commute.api.common.config;
 
+import com.commute.api.common.security.JwtAuthenticationFilter;
 import com.commute.api.common.security.OAuth2LoginSuccessHandler;
 import com.commute.api.common.security.PrincipalOauth2UserService;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -44,6 +46,8 @@ public class SecurityConfig {
 
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
     /**
      * セキュリティフィルタチェーンを構築する。
      * Builds the security filter chain.
@@ -64,7 +68,7 @@ public class SecurityConfig {
                         .userInfoEndpoint(userInfoEndpoint -> userInfoEndpoint
                                 .userService(principalOauth2UserService))
                         .successHandler(oAuth2LoginSuccessHandler)
-                );
+                ).addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
