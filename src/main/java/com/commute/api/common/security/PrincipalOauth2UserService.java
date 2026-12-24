@@ -10,7 +10,6 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
@@ -26,29 +25,37 @@ public class PrincipalOauth2UserService extends DefaultOAuth2UserService {
         String provider = userRequest.getClientRegistration().getRegistrationId();
         String email = oAuth2User.getAttribute("email");
         String providerId = oAuth2User.getAttribute("sub");
+        boolean isEmailVerified = Boolean.TRUE.equals(oAuth2User.getAttribute("email_verified"));
 
-        Optional<User> existingOpt =  userRepository.findByUserEmail(email);
+        if(!isEmailVerified) {
+            throw new OAuth2AuthenticationException("Email is not verified");
+        }
 
+        Optional<User> existingOpt =  userRepository.findByProviderAndProviderId(provider, providerId);
 
         if(existingOpt.isPresent()) {
             User existingUser = existingOpt.get();
-            if(existingUser.getProvider().equals(provider)) {
-                existingUser.setLastLoginAt(Instant.now());
-                return PrincipalDetails.ofLogin(existingUser, oAuth2User.getAttributes());
-            }
-            return PrincipalDetails.ofLinkRequired(existingUser, provider, providerId, oAuth2User.getAttributes());
+            existingUser.setLastLoginAt(Instant.now());
+            userRepository.save(existingUser);
+            return PrincipalDetails.ofLogin(existingUser, oAuth2User.getAttributes());
         }
 
-        User saveUser = new User();
-        saveUser.setUserEmail(email);
-        saveUser.setProvider(provider);
-        saveUser.setLastLoginAt(Instant.now());
-        saveUser.setProviderId(providerId);
-        saveUser.setLastLoginAt(Instant.now());
-        saveUser.setPasswordHash(null);
-        saveUser.setRole("USER");
-        User savedUser = userRepository.save(saveUser);
-        return PrincipalDetails.ofLogin(savedUser, oAuth2User.getAttributes());
+        Optional<User> existingEmail = userRepository.findByUserEmail(email);
+
+        if(existingEmail.isPresent()) {
+            User existingUser = existingEmail.get();
+            return PrincipalDetails.ofLinkRequired(existingUser, provider, providerId, oAuth2User.getAttributes());
+        } else {
+            User saveUser = new User();
+            saveUser.setUserEmail(email);
+            saveUser.setProvider(provider);
+            saveUser.setProviderId(providerId);
+            saveUser.setLastLoginAt(Instant.now());
+            saveUser.setPasswordHash(null);
+            saveUser.setRole("USER");
+            User savedUser = userRepository.save(saveUser);
+            return PrincipalDetails.ofLogin(savedUser, oAuth2User.getAttributes());
+        }
     }
 
 }

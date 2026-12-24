@@ -34,7 +34,7 @@ public class AuthService {
     @Transactional
     public AuthDto.AuthResponse signup (AuthDto.AuthRequest auth) {
         if(userRepository.existsByUserEmail(auth.userEmail())) {
-            throw new RuntimeException("이미 존재하는 이메일입니다.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         User user = User.builder()
@@ -72,12 +72,10 @@ public class AuthService {
     }
 
     public AuthDto.AuthResult getCurrentUser(long userId) {
-        User user = userRepository.findById(userId).orElse(null);
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "해당유저의 정보가 없습니다."));
 
         String token = jwtTokenProvider.createToken(user.getId(), user.getUserEmail(), user.getRole());
         return new AuthDto.AuthResult(token, user.getUserEmail(), user.getRole());
-
-
     }
 
 

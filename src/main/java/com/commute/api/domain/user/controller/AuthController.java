@@ -45,7 +45,6 @@ public class AuthController {
         AuthDto.AuthResult authResult = authService.getCurrentUser(userId);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, createCookie(authResult.accessToken()).toString())
                 .body(new AuthDto.AuthResponse(authResult.userEmail(), authResult.role()));
     }
 
